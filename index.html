@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>【最強】最強！暗記完璧最強アプリ(最強)</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  
+  <!-- Firebase (安定のCompat版) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    
+    @keyframes pulse-red {
+      0%, 100% { filter: drop-shadow(0 0 5px rgba(225,29,72,0.5)); }
+      50% { filter: drop-shadow(0 0 15px rgba(225,29,72,1)); }
+    }
+    .animate-pulse-red { animation: pulse-red 2s infinite; }
+    
+    .guest-stripes { background: repeating-linear-gradient(45deg, #f59e0b, #f59e0b 10px, #fbbf24 10px, #fbbf24 20px); }
+
+    /* 👻 貞子アニメーションシステム（超・あからさま版） */
+    .well-container {
+       position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%);
+       width: 250px; height: 90px; z-index: 10;
+    }
+    .well-hole {
+       width: 100%; height: 100%;
+       background: radial-gradient(ellipse at center, #000 20%, #111 60%, #333 100%);
+       border: 12px solid #2a2a2a; border-radius: 50%;
+       box-shadow: 0 0 30px #000 inset, 0 10px 30px rgba(0,0,0,0.9);
+    }
+    .sadako-wrapper {
+       position: absolute; bottom: 12%; left: 50%; 
+       width: 150px; height: 200px; margin-left: -75px;
+       transform-origin: bottom center;
+       transition: all 1.2s cubic-bezier(0.3, 0.1, 0.2, 1);
+       z-index: 5;
+    }
+    .sadako-svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.8)); }
+    
+    /* 恐怖の進行レベル */
+    .lvl-0 .sadako-wrapper { transform: translateY(180px) scale(0.3); opacity: 0; }
+    .lvl-1 .sadako-wrapper { transform: translateY(80px) scale(0.8); opacity: 0.9; z-index: 15; }
+    .lvl-2 .sadako-wrapper { transform: translateY(30px) scale(1.2); opacity: 1; z-index: 15; }
+    .lvl-3 .sadako-wrapper { transform: translateY(-20px) scale(1.8); opacity: 1; z-index: 15; filter: drop-shadow(0 0 20px rgba(255,0,0,0.3)); }
+    .lvl-4 .sadako-wrapper { transform: translateY(-80px) scale(3.5); opacity: 1; z-index: 40; filter: drop-shadow(0 0 40px rgba(255,0,0,0.5)); }
+    .lvl-5 .sadako-wrapper { transform: translateY(-100px) scale(8); opacity: 1; z-index: 100; filter: drop-shadow(0 0 80px rgba(255,0,0,1)); animation: s-shake 0.05s infinite; }
+    
+    .s-eye { opacity: 0; transition: opacity 0.5s; }
+    .lvl-5 .s-eye { opacity: 1; animation: s-blink 0.1s infinite; fill: #ff0000; filter: drop-shadow(0 0 10px red); }
+    
+    @keyframes s-shake {
+      0%, 100% { transform: translateY(-100px) scale(8) translateX(0); }
+      25% { transform: translateY(-100px) scale(8) translateX(-8px); }
+      50% { transform: translateY(-100px) scale(8) translateX(8px); }
+    }
+    @keyframes s-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    
+    .bg-cursed { animation: bg-flash 0.1s infinite alternate; }
+    @keyframes bg-flash { from { background-color: #1a0000; } to { background-color: #800000; } }
+
+    .glitch-text { animation: glitch-anim 0.1s infinite; color: #ff0000; text-shadow: 4px 0 #000, -4px 0 #000; font-weight: 900; letter-spacing: 0.1em; }
+    @keyframes glitch-anim {
+      0% { transform: translate(0) skew(0deg); }
+      20% { transform: translate(-4px, 4px) skew(10deg); }
+      40% { transform: translate(-4px, -4px) skew(-10deg); }
+      60% { transform: translate(4px, 4px) skew(5deg); }
+      80% { transform: translate(4px, -4px) skew(-5deg); }
+      100% { transform: translate(0) skew(0deg); }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 selection:bg-blue-200">
+  <div id="root"></div>
+
+  <script>
+    // ==========================================
+    // 📚 問題データ (全科目の超特大データベース: 約550問)
+    // ==========================================
+    let rawData = [
+      // =====================================
+      // 🔬 新規追加：理科 (物理・化学・生物)
+      // =====================================
+      { subject: "理科", category: "気体と水溶液", q: "水にとけにくい気体を集める方法", a: "水上置換法" },
+      { subject: "理科", category: "気体と水溶液", q: "水にとけやすく、空気より密度が大きい（重い）気体を集める方法", a: "下方置換法" },
+      { subject: "理科", category: "気体と水溶液", q: "水にとけやすく、空気より密度が小さい（軽い）気体を集める方法", a: "上方置換法" },
+      { subject: "理科", category: "気体と水溶液", q: "二酸化マンガンにうすい過酸化水素水を加えると発生する気体", a: "酸素" },
+      { subject: "理科", category: "気体と水溶液", q: "石灰石にうすい塩酸を加えると発生する気体", a: "二酸化炭素" },
+      { subject: "理科", category: "気体と水溶液", q: "塩化アンモニウムと水酸化カルシウムの混合物を加熱すると発生する気体", a: "アンモニア" },
+      { subject: "理科", category: "気体と水溶液", q: "亜鉛や鉄などの金属にうすい塩酸を加えると発生する気体", a: "水素" },
+      { subject: "理科", category: "気体と水溶液", q: "水などの液体にとけている物質", a: "溶質" },
+      { subject: "理科", category: "気体と水溶液", q: "溶質をとかしている水などの液体", a: "溶媒" },
+      { subject: "理科", category: "気体と水溶液", q: "溶質が溶媒にとけた液", a: "溶液" },
+      { subject: "理科", category: "気体と水溶液", q: "溶媒が水である溶液", a: "水溶液" },
+      { subject: "理科", category: "気体と水溶液", q: "溶液の質量に対する溶質の質量の割合を百分率（％）で示したもの", a: "質量パーセント濃度" },
+      { subject: "理科", category: "気体と水溶液", q: "ある溶質が水に限度までとけている状態の水溶液", a: "飽和水溶液" },
+      { subject: "理科", category: "気体と水溶液", q: "100gの水にとける物質の限度の質量", a: "溶解度" },
+      { subject: "理科", category: "気体と水溶液", q: "溶解度と温度との関係を表したグラフ", a: "溶解度曲線" },
+      { subject: "理科", category: "気体と水溶液", q: "物質に特有の規則正しい形をした固体", a: "結晶" },
+      { subject: "理科", category: "気体と水溶液", q: "物質をいったん溶媒にとかした後、再び結晶としてとり出す操作", a: "再結晶" },
+      { subject: "理科", category: "気体と水溶液", q: "複数の物質が混ざり合ったもの", a: "混合物" },
+      { subject: "理科", category: "気体と水溶液", q: "1種類の物質だけでできているもの", a: "純物質" },
+      { subject: "理科", category: "気体と水溶液", q: "水に非常にとけやすく、特有の刺激臭がある気体", a: "アンモニア" },
+      { subject: "理科", category: "気体と水溶液", q: "石灰水を白くにごらせる気体", a: "二酸化炭素" },
+      { subject: "理科", category: "気体と水溶液", q: "マッチの火を近づけると、音を立てて燃える気体", a: "水素" },
+      { subject: "理科", category: "気体と水溶液", q: "ものを燃やすはたらきがある気体", a: "酸素" },
+
+      { subject: "理科", category: "物質のすがた", q: "ガスバーナーで、炎の大きさを調節するねじ", a: "ガス調節ねじ" },
+      { subject: "理科", category: "物質のすがた", q: "ガスバーナーで、炎を青くするために調節するねじ", a: "空気調節ねじ" },
+      { subject: "理科", category: "物質のすがた", q: "炭素をふくみ、加熱すると燃えて二酸化炭素や水が発生する物質", a: "有機物" },
+      { subject: "理科", category: "物質のすがた", q: "有機物以外の物質", a: "無機物" },
+      { subject: "理科", category: "物質のすがた", q: "みがくと特有の光沢が出る、たたくと広がる、などの共通の性質をもつ物質", a: "金属" },
+      { subject: "理科", category: "物質のすがた", q: "金属以外の物質", a: "非金属" },
+      { subject: "理科", category: "物質のすがた", q: "物質1cm³あたりの質量", a: "密度" },
+      { subject: "理科", category: "物質のすがた", q: "体積をはかる器具", a: "メスシリンダー" },
+      { subject: "理科", category: "物質のすがた", q: "物質そのものの量（質量）をはかる器具", a: "上皿てんびん" },
+      { subject: "理科", category: "物質のすがた", q: "物質が、固体、液体、気体と状態を変えること", a: "状態変化" },
+      { subject: "理科", category: "物質のすがた", q: "液体が沸騰して気体に変化するときの温度", a: "沸点" },
+      { subject: "理科", category: "物質のすがた", q: "固体がとけて液体に変化するときの温度", a: "融点" },
+      { subject: "理科", category: "物質のすがた", q: "液体を加熱して沸騰させ、出てくる気体を冷やして再び液体にして集める方法", a: "蒸留" },
+      { subject: "理科", category: "物質のすがた", q: "状態変化において、物質がとけている間や沸騰している間の温度はどうなるか", a: "一定に保たれる" },
+      { subject: "理科", category: "物質のすがた", q: "水が氷（固体）になるとき、体積はどう変化するか", a: "大きくなる" },
+
+      { subject: "理科", category: "光・音・力", q: "みずから光を発するもの", a: "光源" },
+      { subject: "理科", category: "光・音・力", q: "光が鏡などの面にあたって、はね返る現象", a: "反射" },
+      { subject: "理科", category: "光・音・力", q: "入射角と反射角は等しいという法則", a: "反射の法則" },
+      { subject: "理科", category: "光・音・力", q: "でこぼこした物体の表面で光がいろいろな方向に反射すること", a: "乱反射" },
+      { subject: "理科", category: "光・音・力", q: "光が異なる物質の間を進むとき、境界の面で折れ曲がる現象", a: "屈折" },
+      { subject: "理科", category: "光・音・力", q: "光が水やガラスから空気へ進むとき、すべての光が境界面で反射する現象", a: "全反射" },
+      { subject: "理科", category: "光・音・力", q: "凸レンズの光軸に平行に入った光が、屈折して集まる点", a: "焦点" },
+      { subject: "理科", category: "光・音・力", q: "スクリーンにはっきりと映る像", a: "実像" },
+      { subject: "理科", category: "光・音・力", q: "凸レンズを通して見える、物体より大きな像", a: "虚像" },
+      { subject: "理科", category: "光・音・力", q: "音を発生しているもの", a: "音源（発音体）" },
+      { subject: "理科", category: "光・音・力", q: "音源の振動の振れ幅。大きいほど音は大きくなる。", a: "振幅" },
+      { subject: "理科", category: "光・音・力", q: "音源が1秒間に振動する回数。多いほど音は高くなる。", a: "振動数" },
+      { subject: "理科", category: "光・音・力", q: "振動数の単位", a: "ヘルツ（Hz）" },
+      { subject: "理科", category: "光・音・力", q: "空気中を伝わる音の速さは、約何m/sか", a: "約340m/s" },
+      { subject: "理科", category: "光・音・力", q: "形を変える、動きを変える、物体を支えるという３つのはたらきを持つもの", a: "力" },
+      { subject: "理科", category: "光・音・力", q: "変形した物体がもとにもどろうとして生じる力", a: "弾性力" },
+      { subject: "理科", category: "光・音・力", q: "地球が物体を地球の中心に向かって引っぱる力", a: "重力" },
+      { subject: "理科", category: "光・音・力", q: "磁石の極と極の間にはたらく力", a: "磁力" },
+      { subject: "理科", category: "光・音・力", q: "力の大きさを表す単位", a: "ニュートン（N）" },
+      { subject: "理科", category: "光・音・力", q: "ばねののびは、ばねを引く力の大きさに比例するという法則", a: "フックの法則" },
+      { subject: "理科", category: "光・音・力", q: "1つの物体に2つの力がはたらき、その物体が静止している状態", a: "つり合っている" },
+      { subject: "理科", category: "光・音・力", q: "力のつり合いの3条件は、2力の大きさが等しい、2力の向きが反対、あと一つは？", a: "同一直線上にある" },
+      { subject: "理科", category: "光・音・力", q: "物体どうしがふれ合う面で、物体が動こうとする向きと反対向きにはたらく力", a: "摩擦力" },
+      { subject: "理科", category: "光・音・力", q: "物体が面を押すとき、面が物体に対して垂直に同じ大きさで押し返す力", a: "垂直抗力" },
+
+      { subject: "理科", category: "植物・動物", q: "観察するものを前後に動かしてピントを合わせる顕微鏡", a: "ルーペ" },
+      { subject: "理科", category: "植物・動物", q: "プレパラートをつくる必要がなく、観察物を立体的に観察できる顕微鏡", a: "双眼実体顕微鏡" },
+      { subject: "理科", category: "植物・動物", q: "顕微鏡のピント合わせで、対物レンズとプレパラートを遠ざけながらピントを合わせる理由", a: "プレパラートを割らないようにするため" },
+      { subject: "理科", category: "植物・動物", q: "花のつくりを外側から順に言うと、がく、花弁、おしべ、あと一つは？", a: "めしべ" },
+      { subject: "理科", category: "植物・動物", q: "おしべの先端にある、花粉が入っているふくろ", a: "やく" },
+      { subject: "理科", category: "植物・動物", q: "花粉がめしべの柱頭につくこと", a: "受粉" },
+      { subject: "理科", category: "植物・動物", q: "受粉後、子房は成長して何になるか", a: "果実" },
+      { subject: "理科", category: "植物・動物", q: "受粉後、胚珠は成長して何になるか", a: "種子" },
+      { subject: "理科", category: "植物・動物", q: "アブラナのように花弁が1枚1枚離れている花", a: "離弁花" },
+      { subject: "理科", category: "植物・動物", q: "ツツジのように花弁がたがいにくっついている花", a: "合弁花" },
+      { subject: "理科", category: "植物・動物", q: "めしべの根もとのふくらんだ部分", a: "子房" },
+      { subject: "理科", category: "植物・動物", q: "子房の中にある、のちに種子になる部分", a: "胚珠" },
+      { subject: "理科", category: "植物・動物", q: "胚珠が子房の中にある植物", a: "被子植物" },
+      { subject: "理科", category: "植物・動物", q: "胚珠がむきだしになっている植物", a: "裸子植物" },
+      { subject: "理科", category: "植物・動物", q: "種子植物のなかで、子葉が1枚の植物", a: "単子葉類" },
+      { subject: "理科", category: "植物・動物", q: "種子植物のなかで、子葉が2枚の植物", a: "双子葉類" },
+      { subject: "理科", category: "植物・動物", q: "単子葉類に見られる、平行な葉脈", a: "平行脈" },
+      { subject: "理科", category: "植物・動物", q: "双子葉類に見られる、網目状の葉脈", a: "網状脈" },
+      { subject: "理科", category: "植物・動物", q: "単子葉類のもつ、地中に広がる細い根", a: "ひげ根" },
+      { subject: "理科", category: "植物・動物", q: "双子葉類のもつ、太い根とそこから枝分かれした細い根", a: "主根と側根" },
+      { subject: "理科", category: "植物・動物", q: "イヌワラビなどのように、花が咲かず胞子でふえる植物。根・茎・葉の区別がある。", a: "シダ植物" },
+      { subject: "理科", category: "植物・動物", q: "ゼニゴケなどのように、花が咲かず胞子でふえる植物。根・茎・葉の区別がない。", a: "コケ植物" },
+      { subject: "理科", category: "植物・動物", q: "シダ植物やコケ植物で、胞子がつくられるふくろ", a: "胞子のう" },
+      { subject: "理科", category: "植物・動物", q: "ほかの動物を食べる動物。犬歯が発達している。", a: "肉食動物" },
+      { subject: "理科", category: "植物・動物", q: "植物を食べる動物。門歯や臼歯が発達している。", a: "草食動物" },
+      { subject: "理科", category: "植物・動物", q: "肉食動物の目は顔のどの位置についているか", a: "正面" },
+      { subject: "理科", category: "植物・動物", q: "草食動物の目は顔のどの位置についているか", a: "横" },
+      { subject: "理科", category: "植物・動物", q: "背骨をもつ動物のなかま", a: "脊椎動物" },
+      { subject: "理科", category: "植物・動物", q: "背骨をもたない動物のなかま", a: "無脊椎動物" },
+      { subject: "理科", category: "植物・動物", q: "体が外骨格でおおわれ、あしが多くの節で分かれている無脊椎動物", a: "節足動物" },
+      { subject: "理科", category: "植物・動物", q: "体が頭部・胸部・腹部の3つに分かれている節足動物", a: "昆虫類" },
+      { subject: "理科", category: "植物・動物", q: "エビやカニなどの節足動物のなかま", a: "甲殻類" },
+      { subject: "理科", category: "植物・動物", q: "節足動物の体を外側から支える、かたい殻", a: "外骨格" },
+      { subject: "理科", category: "植物・動物", q: "内臓が筋肉質の外套膜でおおわれている無脊椎動物", a: "軟体動物" },
+      { subject: "理科", category: "植物・動物", q: "子が親と同じような姿で生まれる、哺乳類の生まれ方", a: "胎生" },
+      { subject: "理科", category: "植物・動物", q: "卵からかえる生まれ方", a: "卵生" },
+      { subject: "理科", category: "植物・動物", q: "魚類や両生類の子などが呼吸に使う器官", a: "えら" },
+
+      // =====================================
+      // 🌍 既存：理科 (地学分野)
+      // =====================================
+      { subject: "理科", category: "大地の変化", q: "地球表面をおおう、厚さ数10〜約100kmの、かたい板状の岩石のかたまり", a: "プレート" },
+      { subject: "理科", category: "大地の変化", q: "大地が大きな力を受けて盛り上がること", a: "隆起" },
+      { subject: "理科", category: "大地の変化", q: "大地が大きな力を受けて沈むこと", a: "沈降" },
+      { subject: "理科", category: "大地の変化", q: "大地が長期間大きな力を受けて、波打つように曲がったつくり", a: "しゅう曲" },
+      { subject: "理科", category: "大地の変化", q: "大きな力によって大地が割れて動いたときのずれ", a: "断層" },
+      { subject: "理科", category: "大地の変化", q: "地層や岩石などが地表に現れた崖など", a: "露頭" },
+      { subject: "理科", category: "地震", q: "地震が起きたとき、最初に岩石が破壊された場所", a: "震源" },
+      { subject: "理科", category: "地震", q: "震源の真上にある地表の位置", a: "震央" },
+      { subject: "理科", category: "地震", q: "地震の最初にくる小さなゆれ", a: "初期微動" },
+      { subject: "理科", category: "地震", q: "初期微動を伝える速い波", a: "P波" },
+      { subject: "理科", category: "地震", q: "初期微動に続いてはじまる大きなゆれ", a: "主要動" },
+      { subject: "理科", category: "地震", q: "主要動を伝える遅い波", a: "S波" },
+      { subject: "理科", category: "地震", q: "初期微動がはじまってから主要動がはじまるまでの時間", a: "初期微動継続時間" },
+      { subject: "理科", category: "地震", q: "観測地点での地震によるゆれの大きさを表す階級", a: "震度" },
+      { subject: "理科", category: "地震", q: "地震そのものの規模（エネルギーの大きさ）を表す数値", a: "マグニチュード" },
+      { subject: "理科", category: "地震", q: "過去にくり返しずれ動き、今後も動く可能性のある断層", a: "活断層" },
+      { subject: "理科", category: "地層と化石", q: "離れた地層を比べるときに目印として利用できる層（火山灰の層など）", a: "かぎ層" },
+      { subject: "理科", category: "地層と化石", q: "地層が堆積した当時の「環境」を推測できる化石", a: "示相化石" },
+      { subject: "理科", category: "地層と化石", q: "地層が堆積した「時代」の推測に役立つ化石", a: "示準化石" },
+      { subject: "理科", category: "地層と化石", q: "地球環境の変化による生物の入れかわりをもとに区別した年代", a: "地質年代" },
+
+      // =====================================
+      // 🏯 社会（歴史・地理）
+      // =====================================
+      { subject: "社会", category: "歴史", q: "キリスト（イエス）が生まれたとされる年を基準とした年代の表し方", a: "西暦" },
+      { subject: "社会", category: "歴史", q: "約700万年前にアフリカに現れた最古の人類", a: "猿人" },
+      { subject: "社会", category: "歴史", q: "約20万年前に現れた、現在の私たちと同じ種類の人類", a: "新人" },
+      { subject: "社会", category: "歴史", q: "石を打ち砕いてつくった石器", a: "打製石器" },
+      { subject: "社会", category: "歴史", q: "石を磨いてつくった石器", a: "磨製石器" },
+      { subject: "社会", category: "歴史", q: "紀元前3500年ごろ、ティグリス川・ユーフラテス川流域でおこった文明", a: "メソポタミア文明" },
+      { subject: "社会", category: "歴史", q: "ナイル川流域でおこり、象形文字や太陽暦を生み出した文明", a: "エジプト文明" },
+      { subject: "社会", category: "歴史", q: "インダス川流域で栄えた文明", a: "インダス文明" },
+      { subject: "社会", category: "歴史", q: "漢字のもとになった、亀の甲や牛の骨に刻まれた文字", a: "甲骨文字" },
+      { subject: "社会", category: "歴史", q: "紀元前3世紀に中国を統一した秦の皇帝", a: "始皇帝" },
+      { subject: "社会", category: "歴史", q: "漢の時代に開かれた、ヨーロッパと中国を結んだ交通路", a: "シルクロード" },
+      { subject: "社会", category: "歴史", q: "縄目の文様があり、厚手で黒褐色の土器", a: "縄文土器" },
+      { subject: "社会", category: "歴史", q: "地面に穴を掘り、屋根をつけた縄文時代の住居", a: "たて穴住居" },
+      { subject: "社会", category: "歴史", q: "食べ物の残りかすなどを捨てた、当時のゴミ捨て場", a: "貝塚" },
+      { subject: "社会", category: "歴史", q: "稲を蓄えるためにつくられた、ねずみや湿気を防ぐ建物", a: "高床倉庫" },
+      { subject: "社会", category: "歴史", q: "邪馬台国の女王で、中国の魏に使いを送った人物", a: "卑弥呼" },
+      { subject: "社会", category: "歴史", q: "日本独特の古墳の形で、四角い方墳と円い円墳を合わせた形", a: "前方後円墳" },
+      { subject: "社会", category: "歴史", q: "聖徳太子が定めた、家柄にとらわれず才能や功績のある人物を役人に取り立てる制度", a: "冠位十二階" },
+      { subject: "社会", category: "歴史", q: "聖徳太子が建てたといわれる、現存する世界最古の木造建築物", a: "法隆寺" },
+      { subject: "社会", category: "歴史", q: "645年、中大兄皇子や中臣鎌足らが蘇我氏を倒して始めた政治の改革", a: "大化の改新" },
+      { subject: "社会", category: "歴史", q: "701年に制定された、唐の法律にならって作られた法律", a: "大宝律令" },
+      { subject: "社会", category: "歴史", q: "710年に唐の長安をモデルにして、現在の奈良県につくられた都", a: "平城京" },
+      { subject: "社会", category: "歴史", q: "新しく開墾した土地の永久私有を認めた法律", a: "墾田永年私財法" },
+      { subject: "社会", category: "歴史", q: "794年、桓武天皇が現在の京都府に移した都", a: "平安京" },
+      { subject: "社会", category: "歴史", q: "藤原氏が、天皇が幼い時は摂政、成長してからは関白として実権を握った政治", a: "摂関政治" },
+      { subject: "社会", category: "歴史", q: "紫式部がかな文字で書いた、世界最古の長編小説", a: "源氏物語" },
+      { subject: "社会", category: "歴史", q: "清少納言がかな文字で書いた随筆", a: "枕草子" },
+      { subject: "社会", category: "歴史", q: "白河上皇が天皇の位をゆずった後も、上皇として政治の実権を握った政治", a: "院政" },
+      { subject: "社会", category: "歴史", q: "1232年、北条泰時が制定した武士の裁判の基準となる法律", a: "御成敗式目" },
+      { subject: "社会", category: "歴史", q: "1543年、ポルトガル人を乗せた船が漂着し、鉄砲が伝えられた島", a: "種子島" },
+      { subject: "社会", category: "歴史", q: "1549年、キリスト教を日本に伝えたイエズス会の宣教師", a: "フランシスコ・ザビエル" },
+      { subject: "社会", category: "地理", q: "地球表面の海と陸の面積の割合は、およそ何対何？", a: "7：3" },
+      { subject: "社会", category: "地理", q: "大洋のなかで最も広い海洋", a: "太平洋" },
+      { subject: "社会", category: "地理", q: "海に面しておらず、周りがすべてほかの国と陸続きの国", a: "内陸国" },
+      { subject: "社会", category: "地理", q: "赤道を0度とし、南北に90度ずつ表したもの", a: "緯度" },
+      { subject: "社会", category: "地理", q: "イギリスのロンドンを通る本初子午線を0度とし、東西に180度ずつ表したもの", a: "経度" },
+      { subject: "社会", category: "地理", q: "経度が15度違うと、何時間の時差が生じるか", a: "1時間" },
+      { subject: "社会", category: "地理", q: "日本の標準時子午線は、東経何度の経線か", a: "東経135度" },
+      { subject: "社会", category: "地理", q: "一年中気温が高く、降水量が多い気候帯", a: "熱帯" },
+      { subject: "社会", category: "地理", q: "雨が非常に少なく、砂漠などが広がる気候帯", a: "乾燥帯" },
+      { subject: "社会", category: "地理", q: "日本も属する、四季の変化がはっきりしている気候帯", a: "温帯" },
+      { subject: "社会", category: "地理", q: "ヨーロッパの国々の統合を目指し設立された組織。2020年にイギリスが離脱。", a: "EU" }
+    ];
+
+    // ==========================================
+    // 🇺🇸 英語 (超大増強版：自動生成)
+    // ==========================================
+    const engVocab = {
+      "新しい": "new", "かっこいい、涼しい": "cool", "速い、速く": "fast", "古い、~歳": "old",
+      "日本の、日本人、日本語": "Japanese", "素晴らしい": "great", "悪い": "bad", "勇敢な": "brave",
+      "親切な": "kind", "一生懸命に、難しい": "hard", "忙しい": "busy", "たくさんの": "many",
+      "とても": "very", "上手に、よく": "well", "本当に": "really", "時々": "sometimes", "いつも": "always",
+      "~もまた、あまりに〜すぎる": "too", "どのように、どれくらい": "how", "今": "now", 
+      "外で、外へ": "outside", "昨日": "yesterday", "明日": "tomorrow", "今日": "today",
+      "上へ、起きて": "up", "下へ": "down", "右": "right", "左": "left",
+      "･･･を通って": "through", "ドア、戸": "door", "窓": "window", "壁": "wall", "床": "floor",
+      "･･･の中へ": "into", "木製の": "wooden", "願い": "wish", "未来": "future",
+      "計画する": "plan", "暇な、自由な": "free", "･･･を意味する": "mean", "前へ": "forward",
+      "話す": "talk", "言う": "say", "教える": "teach", "学ぶ": "learn", "勉強する": "study",
+      "市場": "market", "お土産": "souvenir", "場所": "place", "現れる": "appear",
+      "あれら": "those", "これら": "these", "買う": "buy", "売る": "sell",
+      "人々": "people", "何か": "anything", "他に": "else", "いっぱいの": "full",
+      "デザート": "dessert", "肉": "meat", "魚": "fish", "野菜": "vegetable", "果物": "fruit",
+      "月曜日": "Monday", "火曜日": "Tuesday", "水曜日": "Wednesday", "木曜日": "Thursday",
+      "金曜日": "Friday", "土曜日": "Saturday", "日曜日": "Sunday",
+      "1月": "January", "2月": "February", "3月": "March", "4月": "April",
+      "5月": "May", "6月": "June", "7月": "July", "8月": "August",
+      "9月": "September", "10月": "October", "11月": "November", "12月": "December",
+      "私を、私に": "me", "私のもの": "mine", "彼を、彼に": "him", "彼のもの": "his",
+      "彼女を、彼女に": "her", "彼女のもの": "hers", "私たちを、私たちに": "us", "私たちのもの": "ours",
+      "彼らを、彼らに": "them", "彼らのもの": "theirs",
+      "誰": "who", "何": "what", "どこ": "where", "いつ": "when", "なぜ": "why", "どちら": "which",
+      "歩く": "walk", "走る": "run", "泳ぐ": "swim", "飛ぶ": "fly", "行く": "go", "来る": "come",
+      "見る(自然に目に入る)": "see", "見る(意識して見る)": "look", "見る(動くものを)": "watch",
+      "聞く": "hear", "感じる": "feel", "考える、思う": "think", "知っている": "know",
+      "好き": "like", "愛する": "love", "欲しい": "want", "必要とする": "need", "使う": "use",
+      "作る": "make", "取る、乗る": "take", "置く": "put", "得る、着く": "get", "与える": "give",
+      "助ける、手伝う": "help", "働く": "work", "遊ぶ、演奏する、スポーツをする": "play", "楽しむ": "enjoy", "住む": "live",
+      "動物": "animal", "犬": "dog", "猫": "cat", "鳥": "bird",
+      "木": "tree", "花": "flower", "山": "mountain", "川": "river", "海": "sea",
+      "空": "sky", "太陽": "sun", "月(天体)": "moon", "星": "star", "雨": "rain", "雪": "snow",
+      "学校": "school", "先生": "teacher", "生徒": "student", "友達": "friend", "家族": "family",
+      "父": "father", "母": "mother", "兄・弟": "brother", "姉・妹": "sister",
+      "本": "book", "ペン": "pen", "机": "desk", "椅子": "chair", "部屋": "room",
+      "家": "house", "車": "car", "電車": "train", "バス": "bus", "自転車": "bike",
+      "国": "country", "世界": "world", "言葉、単語": "word", "名前": "name", "写真、絵": "picture",
+      "朝": "morning", "午後": "afternoon", "夕方、夜": "evening", "夜": "night",
+      "時間": "time", "分": "minute", "年": "year", "週": "week", "日": "day",
+      "大きい": "big", "小さい": "small", "背が高い": "tall", "短い、低い": "short", "長い": "long",
+      "熱い、暑い": "hot", "冷たい、寒い": "cold", "暖かい": "warm",
+      "良い": "good", "幸せな": "happy", "悲しい": "sad", "怒った": "angry", "疲れた": "tired",
+      "お腹が空いた": "hungry", "喉が渇いた": "thirsty", "準備ができた": "ready",
+      "〜について": "about", "〜の後に": "after", "〜の前に": "before", "〜の近くに": "near",
+      "〜の下に": "under", "〜と一緒に": "with", "〜なしで": "without",
+      "だから": "so", "しかし": "but", "なぜなら": "because", "もし〜なら": "if",
+      "たいてい": "usually", "しばしば": "often", "決して〜ない": "never", "もう一度": "again", "もしかすると": "maybe"
+    };
+
+    const engPhrases = {
+      "･･･を手に取る": "pick up",
+      "楽しみに待つ": "look forward to",
+      "〜はいかがですか？": "would like",
+      "〜したい（丁寧）": "would like to",
+      "〜が得意である": "be good at ~",
+      "なるほど。/わかった。": "I see.",
+      "すみません。": "Excuse me.",
+      "はい、どうぞ。": "Here you are.",
+      "ありがとう。": "Thank you.",
+      "どういたしまして。": "You're welcome.",
+      "私を〜と呼んでください。": "Call me ~.",
+      "〜したい（一般動詞）": "want to ~",
+      "放課後に": "after school",
+      "幸運を祈る": "Good luck.",
+      "問題ないよ": "No problem.",
+      "少し": "a little",
+      "〜をつける": "turn on",
+      "〜を消す": "turn off",
+      "〜を手伝う": "help ~ with ...",
+      "ちょっと待って": "Just a moment.",
+      "〜に気をつける": "be careful with ~",
+      "何歳ですか？": "How old ...?",
+      "どうしたの？（挨拶・最近どう？）": "What's up?",
+      "どうしたの？（具合が悪い時）": "What's wrong?",
+      "〜のように聞こえる": "sound like",
+      "〜はどうですか？": "How about ~ ?",
+      "休憩する": "take a rest",
+      "私はエディです": "I am Eddy.",
+      "あなたはサッカーファンですか？": "Are you a soccer fan?",
+      "私は牛乳を飲みます（習慣）": "I drink milk.",
+      "あなたは牛乳を飲みますか？": "Do you drink milk?",
+      "あれは神社ですか？": "Is that a shrine?",
+      "あれは何ですか？": "What is that?",
+      "いつピアノを練習しますか？": "When do you practice the piano?",
+      "どこに住んでいますか？": "Where do you live?",
+      "あれは誰ですか？": "Who is that?",
+      "彼女はピアノを弾きます": "She plays the piano."
+    };
+
+    Object.keys(engVocab).forEach(k => {
+      rawData.push({ subject: "英語", category: "英単語", q: `「${k}」を意味する英単語は？`, a: engVocab[k] });
+    });
+    Object.keys(engPhrases).forEach(k => {
+      rawData.push({ subject: "英語", category: "熟語・表現", q: `「${k}」を英語で言うと？`, a: engPhrases[k] });
+    });
+
+    // 重複を排除し一意なIDを付与
+    const uniqueMap = new Map();
+    rawData.forEach((item, index) => {
+      const key = item.subject + item.category + item.q + item.a;
+      if(!uniqueMap.has(key)) uniqueMap.set(key, { ...item, id: 'q_' + index });
+    });
+    rawData = Array.from(uniqueMap.values());
+
+    // ==========================================
+    // アプリの状態管理
+    // ==========================================
+    const state = {
+      screen: 'home', 
+      activeTab: 'study',
+      user: null,
+      userStats: {},
+      quizQueue: [],
+      currentIndex: 0,
+      showAnswer: false,
+      selectedChoice: null,
+      choiceResult: null,
+      sessionStats: { totalInitial: 0, mistakes: 0 },
+      isDataLoaded: false,
+      fbReady: false,
+      showPasscode: false,
+      passcodeValue: '',
+      passcodeErrorCount: 0,
+      isGuest: false 
+    };
+
+    const subjects = [];
+    const subsList = [...new Set(rawData.map(d => d.subject))];
+    subsList.forEach(sub => {
+      const categories = [...new Set(rawData.filter(d => d.subject === sub).map(d => d.category))];
+      subjects.push({ name: sub, categories });
+    });
+
+    // ==========================================
+    // Firebase 初期化 (エラーを完全に無視する極限安全設計)
+    // ==========================================
+    const defaultAppId = "sakura-app-d3d10"; 
+    const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : defaultAppId;
+    
+    let db;
+    let auth;
+    
+    const initApp = async () => {
+      try {
+        let firebaseConfig;
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        } else {
+          firebaseConfig = {
+            apiKey: "AIzaSyCHGs5PHyfvW57SCJJi8GiDQ_ydH8M-5Vs",
+            authDomain: "sakura-app-d3d10.firebaseapp.com",
+            projectId: "sakura-app-d3d10",
+            storageBucket: "sakura-app-d3d10.firebasestorage.app",
+            messagingSenderId: "244016922212",
+            appId: "1:244016922212:web:a1f1775a6a6aba2de8a971"
+          };
+        }
+
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        
+        auth = firebase.auth();
+        db = firebase.firestore();
+
+        try {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await auth.signInWithCustomToken(__initial_auth_token);
+          } else {
+            await auth.signInAnonymously();
+          }
+        } catch(e) {
+          console.warn("Auth restriction. Fallback to Local mode.", e);
+        }
+
+        auth.onAuthStateChanged(user => {
+          if (user) {
+            state.user = user;
+            state.fbReady = true;
+            try {
+               const statsRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('shared_stats');
+               statsRef.onSnapshot(snapshot => {
+                   const stats = {};
+                   snapshot.forEach(doc => { stats[doc.id] = doc.data(); });
+                   state.userStats = { ...state.userStats, ...stats };
+                   state.isDataLoaded = true;
+                   render();
+                 }, error => {
+                   console.warn("Firestore Error:", error);
+                   state.isDataLoaded = true;
+                   render();
+                 });
+            } catch(e) {
+               console.warn("Snapshot Error:", e);
+               state.isDataLoaded = true;
+               render();
+            }
+          } else {
+            state.isDataLoaded = true;
+            render();
+          }
+        });
+
+      } catch(e) {
+        console.warn("Firebase Init Error. Running in local mode:", e);
+        state.isDataLoaded = true;
+        render();
+      }
+    };
+    initApp();
+
+    // ==========================================
+    // 💡 クイズ用関数（★バグ修正：同じ教科からダミー選択肢を生成）
+    // ==========================================
+    function generateChoices(currentQuestion) {
+      // 1. 出題される問題と「同じ教科」のデータだけを抽出する（英語なら英語だけ）
+      const sameSubjectData = rawData.filter(d => d.subject === currentQuestion.subject && d.a !== currentQuestion.a);
+      
+      // 2. その中からダミーの選択肢（正解以外）を重複なしで抽出
+      const others = [...new Set(sameSubjectData.map(d => d.a))];
+      
+      // 3. シャッフルして3つ選ぶ
+      const shuffledOthers = others.sort(() => 0.5 - Math.random()).slice(0, 3);
+      
+      // 4. 正解を混ぜて、最後に全体をシャッフル
+      return [currentQuestion.a, ...shuffledOthers].sort(() => 0.5 - Math.random());
+    }
+
+    window.switchTab = function(tab) { state.activeTab = tab; render(); }
+    window.toggleGuestMode = function() { state.isGuest = !state.isGuest; render(); }
+
+    window.startQuiz = function(subject, category) {
+      let filtered = rawData;
+      if (subject) filtered = filtered.filter(q => q.subject === subject);
+      if (category && category !== 'all') filtered = filtered.filter(q => q.category === category);
+      prepareQuiz(filtered);
+    }
+
+    window.startWeaknessQuiz = function(subjectFilter = null) {
+      let targetQuestions = rawData.filter(q => {
+        if (subjectFilter && q.subject !== subjectFilter) return false;
+        const stat = state.userStats[q.id];
+        if (!stat) return false;
+        const total = stat.corrects + stat.mistakes;
+        if (total === 0) return false;
+        const mistakeRate = stat.mistakes / total;
+        return mistakeRate >= 0.25 || stat.mistakes > stat.corrects;
+      }).sort((a, b) => {
+        const statA = state.userStats[a.id];
+        const statB = state.userStats[b.id];
+        const rateA = statA.mistakes / ((statA.corrects + statA.mistakes) || 1);
+        const rateB = statB.mistakes / ((statB.corrects + statB.mistakes) || 1);
+        return rateB - rateA;
+      });
+
+      if (targetQuestions.length === 0) {
+        alert("すばらしい！この範囲の極端に苦手な問題はありません。通常学習を進めましょう！");
+        return;
+      }
+      prepareQuiz(targetQuestions.slice(0, 20));
+    }
+
+    function prepareQuiz(questions) {
+      const prepared = questions.map(q => {
+        const rand = Math.random();
+        let type = 'normal';
+        if (rand < 0.4) type = 'choice'; // 4択問題の確率を少しアップ
+        else if (rand < 0.7) type = 'reverse';
+        
+        let choices = [];
+        if (type === 'choice') {
+          choices = generateChoices(q); // 修正した関数を呼び出し
+        }
+        return { ...q, queueId: Math.random().toString(36).substr(2, 9), quizType: type, choices, isRetry: false };
+      }).sort(() => 0.5 - Math.random());
+
+      state.quizQueue = prepared;
+      state.currentIndex = 0;
+      state.showAnswer = false;
+      state.selectedChoice = null;
+      state.choiceResult = null;
+      state.sessionStats = { totalInitial: prepared.length, mistakes: 0 };
+      state.screen = 'quiz';
+      render();
+    }
+
+    window.handleInterrupt = function() { state.screen = 'home'; render(); }
+    window.showAnswer = function() { state.showAnswer = true; render(); }
+
+    window.handleAnswer = async function(isCorrect) {
+      const currentQ = state.quizQueue[state.currentIndex];
+      
+      if (!state.isGuest) {
+        const currentStat = state.userStats[currentQ.id] || { corrects: 0, mistakes: 0 };
+        const newData = {
+          corrects: isCorrect ? currentStat.corrects + 1 : currentStat.corrects,
+          mistakes: !isCorrect ? currentStat.mistakes + 1 : currentStat.mistakes,
+          lastAttempt: new Date().toISOString()
+        };
+        state.userStats[currentQ.id] = newData; 
+
+        if (state.user && state.fbReady) {
+          try {
+            const statRef = db.collection('artifacts').doc(appId).collection('public').doc('data').collection('shared_stats').doc(currentQ.id);
+            statRef.set(newData, { merge: true }).catch(() => {});
+          } catch(e) {}
+        }
+      }
+
+      if (!isCorrect) {
+        state.quizQueue.push({ ...currentQ, queueId: Math.random().toString(36).substr(2, 9), isRetry: true });
+        state.sessionStats.mistakes++;
+      }
+
+      if (state.currentIndex + 1 < state.quizQueue.length || !isCorrect) {
+        state.currentIndex++;
+        state.showAnswer = false;
+        state.selectedChoice = null;
+        state.choiceResult = null;
+      } else {
+        state.screen = 'result';
+      }
+      render();
+    }
+
+    window.handleChoiceClick = function(idx) {
+      if (state.selectedChoice !== null) return;
+      const currentQ = state.quizQueue[state.currentIndex];
+      const choice = currentQ.choices[idx];
+      const isCorrect = choice === currentQ.a;
+      
+      state.selectedChoice = choice;
+      state.choiceResult = isCorrect ? 'correct' : 'wrong';
+      render();
+      setTimeout(() => { handleAnswer(isCorrect); }, 1200);
+    }
+
+    window.goHome = function() { state.screen = 'home'; render(); }
+
+    // ==========================================
+    // 👻 保護者モード（貞子システム：究極立体版）
+    // ==========================================
+    window.openPasscode = function() { 
+      state.showPasscode = true; 
+      state.passcodeValue = ''; 
+      state.passcodeErrorCount = 0; 
+      render(); 
+    }
+    window.closePasscode = function() { state.showPasscode = false; state.passcodeValue = ''; render(); }
+    
+    window.inputPasscode = function(val) {
+      if (state.passcodeValue.length < 6) state.passcodeValue += val;
+      render();
+      if (state.passcodeValue.length === 6) {
+        setTimeout(() => {
+          if (state.passcodeValue === '115115') { // ★パスコード
+            state.showPasscode = false;
+            state.passcodeErrorCount = 0;
+            state.screen = 'parent_dashboard';
+          } else {
+            state.passcodeErrorCount++;
+            state.passcodeValue = '';
+          }
+          render();
+        }, 500); // 恐怖のタメ
+      }
+    }
+    window.deletePasscode = function() { state.passcodeValue = state.passcodeValue.slice(0, -1); render(); }
+
+    function generateAiEvaluation() {
+      let totalAttempts = 0;
+      let totalMistakes = 0;
+      let categoryStats = {};
+      
+      rawData.forEach(q => {
+        if(!categoryStats[q.category]) categoryStats[q.category] = { attempts: 0, mistakes: 0, qs: [] };
+        const stat = state.userStats[q.id];
+        if (stat) {
+          const attempts = stat.corrects + stat.mistakes;
+          if (attempts > 0) {
+            totalAttempts += attempts;
+            totalMistakes += stat.mistakes;
+            categoryStats[q.category].attempts += attempts;
+            categoryStats[q.category].mistakes += stat.mistakes;
+            categoryStats[q.category].qs.push({ q: q.q, mistakes: stat.mistakes });
+          }
+        }
+      });
+
+      if (totalAttempts === 0) return "なんじゃ、まだ一度もアプリを開いておらぬではないか！\n怠惰は最大の罪なり。まずは小娘にアプリを開かせ、一問でも解かせるのじゃ！";
+
+      const accuracy = totalAttempts > 0 ? ((totalAttempts - totalMistakes) / totalAttempts) * 100 : 0;
+      let evalText = `ふむ。我の帳簿によると、これまでの総解答数は【${totalAttempts}回】、正答率は【${Math.round(accuracy)}％】じゃな。\n\n`;
+
+      if (accuracy >= 90) evalText += "見事な精進ぶりじゃ！地道な努力がしっかりと実を結んでおる。\nしかし、悪魔は油断した隙に忍び寄るもの。慢心せず、さらなる高みを目指させよ！\n";
+      else if (accuracy >= 60) evalText += "まずまずの出来じゃな。努力の跡は見られるぞ。\nだが、まだ知識が定着しておらぬ部分がちらほら見受けられる。反復こそが記憶の定着への近道じゃ！\n";
+      else evalText += "むむっ……これは少々苦戦しておるようじゃな。\n基礎がグラついておるかもしれんぞ。焦らず、一歩ずつ確実に理解させるのじゃ！\n";
+
+      let worstCategory = null;
+      let maxMistakeRate = -1;
+      
+      for (let cat in categoryStats) {
+        const cStat = categoryStats[cat];
+        if (cStat.attempts > 1) { 
+          const rate = cStat.mistakes / cStat.attempts;
+          if (rate > maxMistakeRate) { maxMistakeRate = rate; worstCategory = cat; }
+        }
+      }
+      if (!worstCategory) {
+        for (let cat in categoryStats) {
+          const cStat = categoryStats[cat];
+          if (cStat.attempts > 0) {
+            const rate = cStat.mistakes / cStat.attempts;
+            if (rate > maxMistakeRate) { maxMistakeRate = rate; worstCategory = cat; }
+          }
+        }
+      }
+
+      if (worstCategory && maxMistakeRate > 0) {
+        evalText += `\nとくに、【${worstCategory}】の分野に深い闇（弱点）を感じるぞ……。`;
+        const worstQs = categoryStats[worstCategory].qs.sort((a,b) => b.mistakes - a.mistakes);
+        if(worstQs.length > 0 && worstQs[0].mistakes > 0) {
+           evalText += `\nたとえば「${worstQs[0].q.substring(0, 15)}...」といった問題を何度も間違えておるようじゃ。\nこの辺りを重点的に復習させるのが点数アップへの道標じゃ！`;
+        }
+      } else {
+         evalText += `\n今のところ、極端に苦手な深淵は見当たらぬ。この調子で満遍なく学習を続けるがよい！`;
+      }
+      return evalText;
+    }
+
+    // ==========================================
+    // 画面描画ロジック
+    // ==========================================
+    function renderHomeHTML() {
+      if (!state.isDataLoaded) {
+        return `
+          <div class="flex flex-col items-center justify-center py-20 text-gray-500 animate-fade-in">
+            <div class="w-8 h-8 border-4 border-blue-200 border-t-blue-500 rounded-full animate-spin mb-4"></div>
+            システムを準備中...
+          </div>
+        `;
+      }
+
+      const syncStatusColor = (state.fbReady && state.user && !state.isGuest) ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-500';
+      const syncStatusIcon = (state.fbReady && state.user && !state.isGuest) ? 'ph-cloud-check' : 'ph-cloud-slash';
+      const syncStatusText = (state.fbReady && state.user && !state.isGuest) ? 'クラウド同期ON' : '同期OFF(ローカル保存)';
+
+      let contentHtml = '';
+      if (state.activeTab === 'analytics') {
+        let totalAttempts = 0;
+        let totalMistakes = 0;
+
+        const analyzedData = rawData.map(q => {
+          const stat = state.userStats[q.id] || { corrects: 0, mistakes: 0 };
+          const total = stat.corrects + stat.mistakes;
+          totalAttempts += total;
+          totalMistakes += stat.mistakes;
+          const mistakeRate = total > 0 ? Math.round((stat.mistakes / total) * 100) : 0;
+          return { ...q, stat, total, mistakeRate };
+        }).filter(q => q.total > 0);
+
+        const sortedByMistake = [...analyzedData].sort((a, b) => {
+          if (b.mistakeRate !== a.mistakeRate) return b.mistakeRate - a.mistakeRate;
+          return b.stat.mistakes - a.stat.mistakes;
+        });
+
+        const accuracy = totalAttempts > 0 ? Math.round(((totalAttempts - totalMistakes) / totalAttempts) * 100) : 0;
+
+        let listHtml = sortedByMistake.length === 0 
+          ? `<p class="text-gray-500 text-center py-8 bg-white rounded-3xl border border-gray-100 shadow-sm mt-2">まだデータがありません。<br>問題を解くとここに分析が表示されます。</p>`
+          : sortedByMistake.slice(0, 10).map((item, idx) => `
+              <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex items-start">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm mr-4 shrink-0 ${idx < 3 ? 'bg-rose-100 text-rose-600' : 'bg-gray-100 text-gray-500'}">
+                  ${idx + 1}
+                </div>
+                <div class="flex-grow">
+                  <span class="text-xs font-semibold text-indigo-500 bg-indigo-50 px-2 py-1 rounded-md mb-2 inline-block">${item.category}</span>
+                  <p class="text-sm text-gray-800 font-bold mb-1 leading-snug">${item.q}</p>
+                  <p class="text-xs text-rose-500 font-medium">答え: ${item.a}</p>
+                </div>
+                <div class="shrink-0 text-right ml-2">
+                  <p class="text-rose-600 font-bold text-lg">${item.mistakeRate}%</p>
+                  <p class="text-[10px] text-gray-400">ミス率</p>
+                </div>
+              </div>
+            `).join('');
+
+        contentHtml = `
+          <div class="space-y-6 animate-fade-in">
+            <div class="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-6 text-white shadow-md">
+              <h2 class="text-xl font-bold mb-4 flex items-center"><i class="ph ph-chart-bar text-2xl mr-2"></i>学習の分析</h2>
+              <div class="grid grid-cols-3 gap-3">
+                <div class="bg-white/20 rounded-2xl p-3 text-center">
+                  <p class="text-xs opacity-90 mb-1">取組んだ問題</p>
+                  <p class="text-2xl font-black">${totalAttempts}<span class="text-xs font-normal">回</span></p>
+                </div>
+                <div class="bg-white/20 rounded-2xl p-3 text-center">
+                  <p class="text-xs opacity-90 mb-1">累計ミス</p>
+                  <p class="text-2xl font-black">${totalMistakes}<span class="text-xs font-normal">回</span></p>
+                </div>
+                <div class="bg-white/20 rounded-2xl p-3 text-center">
+                  <p class="text-xs opacity-90 mb-1">総合正答率</p>
+                  <p class="text-2xl font-black">${accuracy}<span class="text-xs font-normal">%</span></p>
+                </div>
+              </div>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                <i class="ph-fill ph-warning text-xl mr-2 text-rose-500"></i>要注意！苦手な問題トップ
+              </h3>
+              <div class="space-y-3">${listHtml}</div>
+            </div>
+          </div>
+        `;
+      } else {
+        const subsHtml = subjects.map(sub => {
+          let iconColor = "text-blue-500";
+          if (sub.name === "英語") iconColor = "text-emerald-500";
+          else if (sub.name === "社会") iconColor = "text-orange-500";
+
+          return `
+          <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+            <h2 class="text-xl font-bold text-gray-800 flex items-center mb-4">
+              <i class="ph-fill ph-book-open text-xl mr-2 ${iconColor}"></i>${sub.name}
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onclick="startWeaknessQuiz('${sub.name}')" class="col-span-1 sm:col-span-2 flex items-center justify-between p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 font-bold hover:bg-rose-100 transition-colors active:scale-95">
+                <span><i class="ph-fill ph-warning text-lg mr-2"></i>${sub.name} の苦手特訓</span>
+                <i class="ph-fill ph-play text-xl"></i>
+              </button>
+
+              <button onclick="startQuiz('${sub.name}', 'all')" class="flex items-center justify-between p-4 rounded-2xl bg-gray-800 text-white font-medium hover:bg-gray-700 transition-colors active:scale-95">
+                <span>${sub.name} 全てをミックス</span>
+                <i class="ph-fill ph-play text-xl"></i>
+              </button>
+              ${sub.categories.map(cat => `
+                <button onclick="startQuiz('${sub.name}', '${cat}')" class="flex items-center justify-between p-4 rounded-2xl bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium transition-colors border border-gray-200 active:scale-95">
+                  <span class="truncate pr-2">${cat}</span>
+                  <i class="ph ph-arrow-right text-xl text-gray-400"></i>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `}).join('');
+
+        contentHtml = `
+          <div class="space-y-8 animate-fade-in">
+            <div class="bg-rose-50 border-2 border-rose-200 p-6 rounded-3xl shadow-sm relative overflow-hidden">
+              <div class="relative z-10 flex flex-col sm:flex-row items-center justify-between">
+                <div class="mb-4 sm:mb-0 text-center sm:text-left">
+                  <h2 class="text-xl font-bold text-rose-700 mb-1 flex items-center justify-center sm:justify-start">
+                    <i class="ph-fill ph-warning text-xl mr-2"></i>全科目の苦手克服
+                  </h2>
+                  <p class="text-sm text-rose-600/80">過去に間違えた問題を優先的に出題します</p>
+                </div>
+                <button onclick="startWeaknessQuiz()" class="w-full sm:w-auto px-6 py-4 rounded-2xl bg-rose-500 text-white font-bold hover:bg-rose-600 active:scale-95 transition-all shadow-md flex items-center justify-center">
+                  特訓スタート <i class="ph-fill ph-play text-xl ml-2"></i>
+                </button>
+              </div>
+            </div>
+            ${subsHtml}
+          </div>
+        `;
+      }
+
+      const guestToggleHtml = `
+        <div class="mb-8 flex justify-center">
+          <label class="flex items-center cursor-pointer bg-white px-4 py-3 rounded-2xl shadow-sm border border-gray-200 hover:bg-gray-50 transition-colors">
+            <div class="relative">
+              <input type="checkbox" class="sr-only" onchange="toggleGuestMode()" ${state.isGuest ? 'checked' : ''}>
+              <div class="block w-14 h-8 rounded-full transition-colors ${state.isGuest ? 'bg-yellow-400' : 'bg-gray-200'}"></div>
+              <div class="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform ${state.isGuest ? 'transform translate-x-6' : ''}"></div>
+            </div>
+            <div class="ml-3 text-sm font-bold flex flex-col ${state.isGuest ? 'text-yellow-600' : 'text-gray-700'}">
+              <span class="flex items-center">
+                <i class="ph-fill ph-user-circle text-lg mr-1 ${state.isGuest ? 'text-yellow-500' : 'text-gray-400'}"></i>
+                ゲストモード
+              </span>
+              ${state.isGuest 
+                ? '<span class="text-[10px] text-yellow-600">データは保存されません (お友達用)</span>' 
+                : '<span class="text-[10px] text-gray-400">データは自動保存されます (通常)</span>'}
+            </div>
+          </label>
+        </div>
+      `;
+
+      return `
+        <div class="relative max-w-2xl mx-auto p-4 animate-fade-in pb-10">
+          
+          <div class="absolute top-4 right-4 flex items-center text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full ${syncStatusColor} shadow-sm z-50">
+            <i class="ph-fill ${syncStatusIcon} mr-1 text-sm sm:text-lg"></i>
+            ${syncStatusText}
+          </div>
+
+          <div class="text-center mb-8 mt-8">
+            <div class="inline-flex items-center justify-center p-4 bg-yellow-100 rounded-full mb-4 shadow-inner">
+              <i class="ph-fill ph-crown text-5xl text-yellow-500"></i>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-800 tracking-tight leading-tight">
+              【最強】最強！<br>暗記完璧最強アプリ(最強)
+            </h1>
+            <p class="text-gray-500 mt-3 font-medium">データ駆動で100点を狙う</p>
+          </div>
+          
+          ${guestToggleHtml}
+
+          <div class="flex bg-gray-200 p-1 rounded-xl mb-8">
+            <button onclick="switchTab('study')" class="flex-1 py-3 text-sm font-bold rounded-lg transition-all ${state.activeTab === 'study' ? 'bg-white shadow-sm text-blue-600' : 'text-gray-500'}">
+              学習する
+            </button>
+            <button onclick="switchTab('analytics')" class="flex-1 py-3 text-sm font-bold rounded-lg transition-all ${state.activeTab === 'analytics' ? 'bg-white shadow-sm text-purple-600' : 'text-gray-500'}">
+              データと分析
+            </button>
+          </div>
+          ${contentHtml}
+          
+          <div class="mt-20 text-center">
+            <button onclick="openPasscode()" class="inline-flex flex-col items-center justify-center text-gray-300 hover:text-red-800 transition-all opacity-20 hover:opacity-100 group">
+              <i class="ph-fill ph-skull text-3xl mb-1 group-hover:animate-pulse-red"></i>
+              <span class="text-[10px] font-bold tracking-widest">深淵は見ている</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuizHTML() {
+      const currentQ = state.quizQueue[state.currentIndex];
+      if (!currentQ) return '';
+
+      const isChoice = currentQ.quizType === 'choice';
+      const isReverse = currentQ.quizType === 'reverse';
+      const totalCurrent = state.quizQueue.length;
+      const progressPercent = (state.currentIndex / totalCurrent) * 100;
+
+      let cardHtml = '';
+
+      if (isChoice) {
+        const choicesHtml = currentQ.choices.map((choice, idx) => {
+          let btnClass = "bg-gray-50 border-2 border-gray-200 text-gray-700 hover:bg-blue-50 hover:border-blue-300";
+          let iconHtml = "";
+
+          if (state.selectedChoice === choice) {
+            if (state.choiceResult === 'correct') {
+              btnClass = "bg-emerald-50 border-emerald-500 text-emerald-700";
+              iconHtml = `<i class="ph-fill ph-check-circle text-2xl shrink-0 ml-2 text-emerald-500"></i>`;
+            } else {
+              btnClass = "bg-rose-50 border-rose-500 text-rose-700";
+              iconHtml = `<i class="ph-fill ph-x-circle text-2xl shrink-0 ml-2 text-rose-500"></i>`;
+            }
+          } else if (state.selectedChoice && choice === currentQ.a) {
+            btnClass = "bg-emerald-50 border-emerald-500 text-emerald-700 opacity-50";
+          } else if (state.selectedChoice) {
+            btnClass = "bg-gray-50 border-2 border-gray-200 text-gray-400 opacity-50";
+          }
+
+          return `
+            <button ${state.selectedChoice !== null ? 'disabled' : ''} onclick="handleChoiceClick(${idx})"
+              class="p-4 rounded-2xl font-bold text-lg sm:text-xl transition-all duration-200 ${btnClass} flex items-center justify-between active:scale-95 disabled:cursor-default disabled:active:scale-100"
+            >
+              <span class="text-left">${choice}</span>
+              ${iconHtml}
+            </button>
+          `;
+        }).join('');
+
+        cardHtml = `
+          <div class="w-full flex flex-col items-center justify-center h-full pt-4">
+            <h2 class="text-lg sm:text-xl font-bold text-gray-800 mb-8 leading-relaxed">${currentQ.q}</h2>
+            <div class="grid grid-cols-1 gap-3 w-full">${choicesHtml}</div>
+          </div>
+        `;
+      } else {
+        const questionText = isReverse ? currentQ.a : currentQ.q;
+        const answerText = isReverse ? currentQ.q : currentQ.a;
+        const titleText = isReverse ? 'これは何の説明？' : '問題';
+        
+        let answerArea = `<div class="mt-12 w-full"><p class="text-gray-400 text-sm mb-4">答えを頭に思い浮かべてから...</p></div>`;
+        if (state.showAnswer) {
+          answerArea = `
+            <div class="mt-8 pt-8 border-t border-gray-100 w-full animate-fade-in">
+              <p class="text-sm text-blue-500 mb-3 font-medium">答え</p>
+              <p class="font-extrabold text-blue-600 ${isReverse ? 'text-xl sm:text-2xl leading-relaxed' : 'text-3xl'}">${answerText}</p>
+            </div>
+          `;
+        }
+
+        cardHtml = `
+          <div class="w-full flex flex-col items-center justify-center h-full">
+            <p class="text-sm text-gray-500 mb-6 font-medium">${titleText}</p>
+            <h2 class="font-bold text-gray-800 ${isReverse ? 'text-3xl' : 'text-xl sm:text-2xl leading-relaxed'}">${questionText}</h2>
+            ${answerArea}
+          </div>
+        `;
+      }
+
+      let footerHtml = '';
+      if (!isChoice) {
+        if (!state.showAnswer) {
+          footerHtml = `<button onclick="showAnswer()" class="w-full bg-gray-800 text-white font-bold text-lg p-5 rounded-2xl shadow-md hover:bg-gray-700 active:scale-95 transition-all">答えを見る</button>`;
+        } else {
+          footerHtml = `
+            <div class="flex gap-4 animate-fade-in h-full">
+              <button onclick="handleAnswer(false)" class="flex-1 bg-rose-100 text-rose-600 border-2 border-rose-200 font-bold text-lg p-4 rounded-2xl hover:bg-rose-200 active:scale-95 transition-all flex flex-col items-center justify-center">
+                <i class="ph-fill ph-x text-2xl mb-1"></i><span class="text-sm">間違えた</span>
+              </button>
+              <button onclick="handleAnswer(true)" class="flex-1 bg-emerald-500 text-white font-bold text-lg p-4 rounded-2xl shadow-md hover:bg-emerald-600 active:scale-95 transition-all flex flex-col items-center justify-center">
+                <i class="ph-fill ph-check text-2xl mb-1"></i><span class="text-sm">覚えた！</span>
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      const guestHeaderHtml = state.isGuest ? `
+        <div class="guest-stripes text-yellow-900 text-xs font-bold text-center py-1 absolute top-0 left-0 w-full z-50">
+          現在ゲストモードです（成績は保存されません）
+        </div>
+      ` : '';
+
+      return `
+        <div class="max-w-xl mx-auto p-4 min-h-screen flex flex-col pt-6 pb-8 animate-fade-in relative">
+          ${guestHeaderHtml}
+          <div class="mb-6 ${state.isGuest ? 'mt-4' : ''}">
+            <div class="flex justify-between items-end mb-3">
+              <button onclick="handleInterrupt()" class="flex items-center justify-center p-2 rounded-xl bg-white border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-gray-800 transition-colors shadow-sm">
+                <i class="ph-fill ph-house text-lg mr-1"></i><span class="text-xs font-bold">中断</span>
+              </button>
+              <div class="text-right">
+                <div class="text-gray-500 text-xs font-medium flex items-center justify-end mb-1">
+                  <i class="ph-fill ph-stack text-sm mr-1"></i>
+                  ${currentQ.category} ${currentQ.isRetry ? '<span class="ml-1 text-rose-500 font-bold">(復習)</span>' : ''}
+                </div>
+                <span class="text-blue-600 bg-blue-100 px-3 py-1 rounded-full text-sm font-bold">
+                  ${state.currentIndex + 1} / ${totalCurrent}
+                </span>
+              </div>
+            </div>
+            <div class="h-3 w-full bg-gray-200 rounded-full overflow-hidden">
+              <div class="h-full bg-blue-500 transition-all duration-300 ease-out" style="width: ${progressPercent}%"></div>
+            </div>
+          </div>
+          <div class="flex-grow flex flex-col">
+            <div class="bg-white p-6 sm:p-10 rounded-3xl shadow-lg border border-gray-100 flex-grow flex flex-col items-center justify-center text-center relative overflow-hidden">
+              <div class="absolute top-4 left-4 bg-gray-100 text-gray-500 text-xs px-2 py-1 rounded-md font-medium uppercase tracking-wider">
+                ${isChoice ? '4択問題' : isReverse ? '逆引き' : '通常'}
+              </div>
+              ${cardHtml}
+            </div>
+          </div>
+          <div class="mt-6 mb-4 h-20">
+            ${footerHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResultHTML() {
+      const isPerfect = state.sessionStats.mistakes === 0;
+      return `
+        <div class="max-w-md mx-auto p-6 min-h-screen flex flex-col items-center justify-center text-center animate-fade-in relative">
+          ${state.isGuest ? '<div class="guest-stripes text-yellow-900 text-xs font-bold text-center py-1 absolute top-0 left-0 w-full z-50">現在ゲストモードです（成績は保存されません）</div>' : ''}
+          <div class="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mb-6 shadow-inner ${state.isGuest ? 'mt-8' : ''}">
+            <i class="ph-fill ph-medal text-5xl text-yellow-500"></i>
+          </div>
+          <h1 class="text-3xl font-extrabold text-gray-800 mb-2">コンプリート！</h1>
+          <p class="text-gray-500 mb-8">すべての問題をクリアしました。<br>${state.isGuest ? '<span class="text-yellow-600 font-bold">※ゲストモードのためデータは保存されません</span>' : 'データは自動的に保存されています。'}</p>
+          
+          <div class="bg-white w-full p-6 rounded-3xl shadow-sm border border-gray-100 mb-8">
+            <h3 class="text-sm text-gray-500 font-medium mb-4 uppercase tracking-wider">今回のセッション記録</h3>
+            <div class="flex justify-around">
+              <div class="text-center">
+                <p class="text-3xl font-black text-gray-800">${state.sessionStats.totalInitial}</p>
+                <p class="text-xs text-gray-500 mt-1">出題数</p>
+              </div>
+              <div class="w-px bg-gray-200"></div>
+              <div class="text-center">
+                <p class="text-3xl font-black text-rose-500">${state.sessionStats.mistakes}</p>
+                <p class="text-xs text-gray-500 mt-1">やり直し回数</p>
+              </div>
+            </div>
+            ${isPerfect ? `
+              <div class="mt-6 bg-emerald-50 text-emerald-700 p-3 rounded-xl text-sm font-medium flex items-center justify-center">
+                <i class="ph-fill ph-check-circle text-xl mr-2"></i>一発クリア！完璧です！
+              </div>
+            ` : ''}
+          </div>
+          <button onclick="goHome()" class="flex items-center justify-center w-full bg-gray-800 text-white font-bold text-lg p-5 rounded-2xl shadow-md hover:bg-gray-700 active:scale-95 transition-all">
+            <i class="ph ph-arrow-counter-clockwise text-xl mr-2"></i>ホームに戻る
+          </button>
+        </div>
+      `;
+    }
+
+    // 👻 超あからさまな貞子パスコードUI
+    function renderPasscodeHTML() {
+      const level = Math.min(state.passcodeErrorCount, 5);
+      
+      const bgClass = level >= 5 ? 'bg-cursed' : 'bg-black/95';
+      let textTitle = 'パスコードヲ入力セヨ';
+      let titleClass = 'text-red-600';
+      
+      if (level >= 3 && level < 5) textTitle = 'ウシロヲフリムクナ...';
+      if (level >= 4) titleClass = 'text-red-600 glitch-text';
+      if (level >= 5) {
+        textTitle = '呪 ワ レ タ 呪 ワ レ タ';
+        titleClass = 'text-red-600 glitch-text text-xl sm:text-2xl';
+      }
+
+      return `
+        <div class="fixed inset-0 ${bgClass} flex flex-col items-center justify-center z-50 animate-fade-in px-4 transition-colors duration-1000 overflow-hidden">
+            
+            <!-- 👻 井戸と貞子のコンテナ -->
+            <div class="absolute inset-0 pointer-events-none z-0 flex flex-col justify-end items-center overflow-hidden">
+               
+               <div class="relative w-full h-[400px] flex justify-center">
+                 
+                 <!-- 貞子本体 -->
+                 <div class="sadako-body lvl-${level}">
+                   <svg viewBox="0 0 200 300" class="sadako-svg">
+                     <path d="M 50,300 L 10,200 L 30,190 L 60,300 Z" fill="#94a3b8" />
+                     <path d="M 150,300 L 190,200 L 170,190 L 140,300 Z" fill="#94a3b8" />
+                     <path d="M 10,200 Q 5,180 20,180 Q 30,180 30,190 Z" fill="#e2e8f0" />
+                     <path d="M 190,200 Q 195,180 180,180 Q 170,180 170,190 Z" fill="#e2e8f0" />
+                     <path d="M 60,300 C 60,150 140,150 140,300 Z" fill="#e2e8f0" />
+                     <path d="M 50,300 C 30,100 170,100 150,300 C 130,150 70,150 50,300 Z" fill="#0a0a0a" />
+                     <!-- 最終形態で光る目 -->
+                     <circle class="s-eye" cx="85" cy="180" r="4" />
+                     <circle class="s-eye" cx="115" cy="180" r="4" />
+                   </svg>
+                 </div>
+                 
+                 <!-- 井戸の手前のフチ -->
+                 <div class="well-container">
+                    <div class="well-hole"></div>
+                 </div>
+               </div>
+            </div>
+
+            <!-- パスコード入力UI -->
+            <div class="relative z-50 flex flex-col items-center mt-10">
+              <i class="ph-fill ph-skull text-6xl text-red-700 mb-6 ${level > 0 ? 'animate-pulse-red' : ''}"></i>
+              <h3 class="${titleClass} font-bold tracking-[0.2em] sm:tracking-[0.3em] mb-8 font-serif whitespace-nowrap">${textTitle}</h3>
+              
+              <div class="flex gap-3 mb-10">
+                  ${[0,1,2,3,4,5].map(i => `
+                      <div class="w-4 h-4 rounded-full border-2 border-red-900 ${state.passcodeValue.length > i ? 'bg-red-600 shadow-[0_0_10px_rgba(225,29,72,0.8)]' : 'bg-transparent'} transition-all"></div>
+                  `).join('')}
+              </div>
+
+              <div class="grid grid-cols-3 gap-4 w-64 max-w-full font-serif">
+                  ${[1,2,3,4,5,6,7,8,9].map(n => `<button onclick="inputPasscode('${n}')" class="w-16 h-16 rounded-full border border-red-900 text-red-500 text-2xl font-bold hover:bg-red-900/60 active:scale-95 transition-all mx-auto shadow-[0_0_15px_rgba(0,0,0,0.8)] bg-black/60 backdrop-blur-sm">${n}</button>`).join('')}
+                  <button onclick="deletePasscode()" class="w-16 h-16 rounded-full flex items-center justify-center border border-red-900 text-red-600 text-3xl hover:bg-red-900/60 active:scale-95 transition-all mx-auto shadow-[0_0_15px_rgba(0,0,0,0.8)] bg-black/60 backdrop-blur-sm"><i class="ph-fill ph-backspace"></i></button>
+                  <button onclick="inputPasscode('0')" class="w-16 h-16 rounded-full border border-red-900 text-red-500 text-2xl font-bold hover:bg-red-900/60 active:scale-95 transition-all mx-auto shadow-[0_0_15px_rgba(0,0,0,0.8)] bg-black/60 backdrop-blur-sm">0</button>
+                  <button onclick="closePasscode()" class="w-16 h-16 rounded-full border border-gray-800 text-gray-400 text-sm font-bold hover:text-gray-200 active:scale-95 transition-all mx-auto shadow-[0_0_15px_rgba(0,0,0,0.8)] bg-black/60 backdrop-blur-sm">戻る</button>
+              </div>
+            </div>
+        </div>
+      `;
+    }
+
+    function renderParentDashboardHTML() {
+      let totalAttempts = 0;
+      let totalMistakes = 0;
+      const analyzedData = rawData.map(q => {
+        const stat = state.userStats[q.id] || { corrects: 0, mistakes: 0 };
+        const total = stat.corrects + stat.mistakes;
+        totalAttempts += total;
+        totalMistakes += stat.mistakes;
+        const mistakeRate = total > 0 ? Math.round((stat.mistakes / total) * 100) : 0;
+        return { ...q, stat, total, mistakeRate };
+      }).filter(q => q.total > 0);
+
+      const accuracy = totalAttempts > 0 ? Math.round(((totalAttempts - totalMistakes) / totalAttempts) * 100) : 0;
+      const sortedByMistake = [...analyzedData].sort((a, b) => {
+        if (b.mistakeRate !== a.mistakeRate) return b.mistakeRate - a.mistakeRate;
+        return b.stat.mistakes - a.stat.mistakes;
+      });
+
+      let listHtml = sortedByMistake.length === 0 
+        ? `<p class="text-gray-500 text-center py-8 border border-gray-800 rounded-2xl">データが空じゃ。まずは解かせるのだ。</p>`
+        : sortedByMistake.slice(0, 10).map((item, idx) => `
+            <div class="bg-gray-800 p-4 rounded-xl border border-gray-700 flex items-start shadow-md">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm mr-4 shrink-0 ${idx < 3 ? 'bg-red-900/50 text-red-500 border border-red-800' : 'bg-gray-700 text-gray-400'}">
+                ${idx + 1}
+              </div>
+              <div class="flex-grow">
+                <span class="text-[10px] font-bold text-gray-400 border border-gray-600 px-2 py-1 rounded mb-2 inline-block">${item.category}</span>
+                <p class="text-sm text-gray-200 font-bold mb-1 leading-snug">${item.q}</p>
+                <p class="text-xs text-red-400 font-medium">答: ${item.a}</p>
+              </div>
+              <div class="shrink-0 text-right ml-2">
+                <p class="text-red-500 font-bold text-lg">${item.mistakeRate}%</p>
+                <p class="text-[10px] text-gray-500">ミス率</p>
+              </div>
+            </div>
+          `).join('');
+
+      return `
+        <div class="fixed inset-0 min-h-screen bg-gray-950 text-gray-100 overflow-y-auto z-40 animate-fade-in font-serif pb-20">
+          <div class="max-w-2xl mx-auto p-4 sm:p-6">
+            <div class="flex justify-between items-center mb-8 border-b border-red-900 pb-4 pt-4">
+              <h1 class="text-2xl sm:text-3xl font-bold text-red-600 flex items-center tracking-widest">
+                <i class="ph-fill ph-skull text-3xl sm:text-4xl mr-3"></i>閻魔の帳簿
+              </h1>
+              <button onclick="goHome()" class="px-4 py-2 bg-gray-800 border border-gray-700 text-gray-400 rounded-lg hover:bg-gray-700 hover:text-white active:scale-95 transition-all text-sm font-bold">
+                人間界へ戻る
+              </button>
+            </div>
+            <div class="bg-gray-900 border-l-4 border-red-600 p-6 sm:p-8 rounded-r-2xl mb-10 relative shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
+              <i class="ph-fill ph-quotes text-5xl text-gray-800 absolute top-4 right-4"></i>
+              <h2 class="text-red-500 font-bold mb-4 text-sm tracking-[0.2em] flex items-center">
+                <i class="ph-fill ph-scroll text-lg mr-2"></i>大王の裁き（AI評価）
+              </h2>
+              <p class="text-gray-300 leading-loose whitespace-pre-wrap text-sm sm:text-base">${generateAiEvaluation()}</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
+              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 text-center shadow-inner">
+                <p class="text-xs text-gray-500 mb-1 tracking-wider">総解答数</p>
+                <p class="text-2xl font-black text-gray-200">${totalAttempts}</p>
+              </div>
+              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 text-center shadow-inner">
+                <p class="text-xs text-gray-500 mb-1 tracking-wider">正解数</p>
+                <p class="text-2xl font-black text-emerald-500">${totalAttempts - totalMistakes}</p>
+              </div>
+              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 text-center shadow-inner">
+                <p class="text-xs text-gray-500 mb-1 tracking-wider">ミス回数</p>
+                <p class="text-2xl font-black text-red-600">${totalMistakes}</p>
+              </div>
+              <div class="bg-gray-900 p-4 rounded-xl border border-gray-800 text-center shadow-inner">
+                <p class="text-xs text-gray-500 mb-1 tracking-wider">総合正答率</p>
+                <p class="text-2xl font-black text-blue-400">${accuracy}%</p>
+              </div>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-300 mb-4 flex items-center tracking-widest border-l-2 border-red-900 pl-3">
+                <i class="ph-fill ph-warning text-xl mr-2 text-red-600"></i>罪深き問題リスト（苦手トップ）
+              </h3>
+              <div class="space-y-3">${listHtml}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById('root');
+      let html = '';
+      if (state.screen === 'home') html = renderHomeHTML();
+      else if (state.screen === 'quiz') html = renderQuizHTML();
+      else if (state.screen === 'result') html = renderResultHTML();
+      else if (state.screen === 'parent_dashboard') html = renderParentDashboardHTML();
+      if (state.showPasscode) html += renderPasscodeHTML();
+      root.innerHTML = html;
+    }
+
+  </script>
+</body>
+</html>
